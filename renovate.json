@@ -46,14 +46,14 @@
       "pinDigests": false
     },
     {
-      "description": "Update the production image, Composer platform and PHP requirement atomically.",
+      "description": "Update the production image, exact CI container, Composer platform and PHP requirement atomically.",
       "matchPackageNames": [
         "serversideup/php",
         "containerbase/php-prebuild"
       ],
       "groupName": "PHP runtime",
       "groupSlug": "php-runtime",
-      "minimumGroupSize": 3
+      "minimumGroupSize": 4
     },
     {
       "description": "Keep same-tag ServerSideUp image rebuilds reviewable without waiting for Composer fields that have no digest.",
