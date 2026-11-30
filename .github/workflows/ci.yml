@@ -179,6 +179,77 @@ jobs:
           IMAGE_REF: fadogen-smoke:${{ github.sha }}
         run: .github/scripts/tests/test-production-image.sh "$IMAGE_REF"
 
+  postgresql:
+    name: PHP tests on production PostgreSQL
+    # La prod tourne sur un Cluster CNPG, le job quality sur SQLite : ce job
+    # rejoue migrations, retour arrière et tests sur la version de la prod.
+    # renovate-runner plafonne l'image à celle que fouteox/gitops publie dans
+    # operations/postgresql-versions.json, et ne propose une majeure que
+    # lorsqu'une montée est préparée. Le conteneur est l'image PHP de prod.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+        env:
+          POSTGRES_PASSWORD: testing
+          POSTGRES_DB: fadogen_test
+        options: >-
+          --health-cmd="pg_isready -U postgres -d fadogen_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    container:
+      image: serversideup/php:8.6.0-frankenphp@sha256:69aca7f2c66fcd52a9d1787d428101d1ccb3988711057aad60d8d513ef802be1
+      options: --user root
+
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: '5432'
+      DB_DATABASE: fadogen_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: testing
+
+    steps:
+      - name: Install CI system and PHP dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git
+          rm -rf /var/lib/apt/lists/*
+          install-php-extensions bcmath intl pdo_pgsql
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+        with:
+          ignore-cache: '1'
+
+      - name: Prepare application
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force --ansi
+
+      - name: Migrate, roll back and migrate again
+        run: |
+          php artisan migrate --force --no-interaction
+          php artisan migrate:rollback --force --no-interaction
+          php artisan migrate --force --no-interaction
+
+      - name: Run PHP tests on PostgreSQL
+        run: vendor/bin/pest --compact
+
   release-age:
     name: Release age of new images
     # Renovate ne date pas les images GHCR : chaque nouvelle référence d'image
