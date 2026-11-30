@@ -270,7 +270,7 @@ jobs:
         name: Pinned Renovate engine for the extraction
         run: |
           # renovate: datasource=docker depName=ghcr.io/renovatebot/renovate
-          image_ref="ghcr.io/renovatebot/renovate:44.257.9@sha256:d6b65ff3562dd499240b23d34ef806ec7e5fd2675e4236a027dfb36774f2aa75"
+          image_ref="ghcr.io/renovatebot/renovate:44.264.1@sha256:35777dd4aa87beee05ba64c7728a2c5e3c70687fdb654909710bac93c697efd1"
           printf 'renovate=%s\n' "$image_ref" >> "$GITHUB_OUTPUT"
 
       - name: Date every new reference with its registry
