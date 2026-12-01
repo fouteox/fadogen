@@ -25,7 +25,7 @@
         "i18next-browser-languagedetector": "8.3.1",
         "i18next-http-backend": "4.1.2",
         "laravel-vite-plugin": "3.2.1",
-        "lucide-react": "1.43.0",
+        "lucide-react": "1.83.0",
         "motion": "13.5.1",
         "react": "19.2.8",
         "react-dom": "19.2.8",
