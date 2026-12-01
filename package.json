@@ -15,7 +15,7 @@
         "@headlessui/react": "2.2.10",
         "@inertiajs/react": "3.11.0",
         "@laravel/vite-plugin-wayfinder": "0.1.11",
-        "@tailwindcss/vite": "4.3.3",
+        "@tailwindcss/vite": "4.3.5",
         "@types/react": "19.2.18",
         "@types/react-dom": "19.2.7",
         "@vitejs/plugin-react": "6.3.0",
@@ -31,7 +31,7 @@
         "react-dom": "19.2.8",
         "react-i18next": "17.1.13",
         "sonner": "2.0.8",
-        "tailwindcss": "4.3.3",
+        "tailwindcss": "4.3.5",
         "typescript": "7.0.2",
         "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
         "vite-plus": "1.5.1"
