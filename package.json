@@ -18,28 +18,28 @@
         "@tailwindcss/vite": "4.3.5",
         "@types/react": "19.2.18",
         "@types/react-dom": "19.2.7",
-        "@vitejs/plugin-react": "6.2.1",
+        "@vitejs/plugin-react": "6.3.0",
         "clsx": "2.1.1",
-        "concurrently": "10.0.6",
-        "i18next": "26.7.1",
-        "i18next-browser-languagedetector": "8.3.0",
-        "i18next-http-backend": "4.0.10",
+        "concurrently": "10.0.7",
+        "i18next": "26.7.2",
+        "i18next-browser-languagedetector": "8.3.1",
+        "i18next-http-backend": "4.1.2",
         "laravel-vite-plugin": "3.2.1",
         "lucide-react": "1.43.0",
         "motion": "13.5.1",
         "react": "19.2.8",
         "react-dom": "19.2.8",
-        "react-i18next": "17.1.12",
+        "react-i18next": "17.1.13",
         "sonner": "2.0.8",
         "tailwindcss": "4.3.5",
         "typescript": "7.0.2",
-        "vite": "npm:@voidzero-dev/vite-plus-core@1.5.0",
-        "vite-plus": "1.5.0"
+        "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
+        "vite-plus": "1.5.1"
     },
     "devEngines": {
         "runtime": {
             "name": "node",
-            "version": "24.22.2",
+            "version": "24.22.3",
             "onFail": "download"
         }
     },
@@ -47,11 +47,11 @@
         "@inertiajs/vite": "3.11.0"
     },
     "overrides": {
-        "vite": "npm:@voidzero-dev/vite-plus-core@1.5.0",
+        "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
         "vitest": "5.1.0"
     },
     "trustedDependencies": [
         "@tailwindcss/oxide"
     ],
-    "packageManager": "bun@1.4.4"
+    "packageManager": "bun@1.4.5"
 }
