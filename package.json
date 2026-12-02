@@ -33,7 +33,7 @@
         "sonner": "2.0.8",
         "tailwindcss": "4.3.5",
         "typescript": "7.0.2",
-        "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
         "vite-plus": "1.8.0"
     },
     "devEngines": {
@@ -47,8 +47,8 @@
         "@inertiajs/vite": "3.11.0"
     },
     "overrides": {
-        "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
-        "vitest": "5.1.2"
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+        "vitest": "5.1.1"
     },
     "trustedDependencies": [
         "@tailwindcss/oxide"
