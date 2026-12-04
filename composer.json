@@ -19,7 +19,7 @@
         "laravel/wayfinder": "^0.1.23",
         "league/flysystem-aws-s3-v3": "^3.35.3",
         "spatie/laravel-data": "^4.23.1",
-        "symfony/yaml": "^8.1.13"
+        "symfony/yaml": "^8.2.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.24.1",
