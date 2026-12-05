@@ -36,6 +36,9 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
+      - name: Prove that the paths skipped by the build cannot change the image
+        run: .github/scripts/verify-build-paths.sh
+
       - name: Test Bun image policy scripts
         run: .github/scripts/tests/test-bun-policy.sh
 
