@@ -11,7 +11,7 @@
     "require": {
         "php": "^8.6.0",
         "inertiajs/inertia-laravel": "^3.8.0",
-        "laravel-lang/common": "^6.8.0",
+        "laravel-lang/common": "^20.0.0",
         "laravel/framework": "^13.44.1",
         "laravel/horizon": "^5.52.0",
         "laravel/octane": "^2.26.0",
