@@ -52,7 +52,7 @@ docker run --rm --network none "${runtime_options[@]}" \
         bun --version
         php artisan about --only=environment
         php -r '\''
-            foreach (["bcmath", "pdo_sqlite"] as $extension) {
+            foreach (["bcmath", "intl", "pdo_sqlite"] as $extension) {
                 if (! extension_loaded($extension)) {
                     fwrite(STDERR, "Missing PHP extension: {$extension}\n");
                     exit(1);

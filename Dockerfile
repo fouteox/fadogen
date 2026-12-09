@@ -9,7 +9,7 @@ FROM serversideup/php:8.6.0-frankenphp@sha256:37c8879e929f8c9f2920a7ef5a0d018df6
 
 USER root
 
-RUN install-php-extensions bcmath
+RUN install-php-extensions bcmath intl
 
 ############################################
 # Builder Stage (vendor only — JS assets are pre-built on the CI runner,
