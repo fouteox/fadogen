@@ -44,6 +44,12 @@ jobs:
       - name: Test Bun image policy scripts
         run: .github/scripts/tests/test-bun-policy.sh
 
+      # L'image PHP ne prend de la base Bun que son binaire : les paquets
+      # Debian de cette base n'arrivent pas en production et ne sont pas
+      # scannés. Ce contrôle refuse toute autre utilisation de la base.
+      - name: Prove that only the Bun binary leaves the Bun base
+        run: .github/scripts/verify-bun-stage-scope.sh
+
       - name: Verify pinned ServerSideUp provenance
         env:
           GH_TOKEN: ${{ github.token }}
@@ -70,12 +76,6 @@ jobs:
           TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
           TRIVY_IMAGE_REF: ${{ env.TRIVY_IMAGE_REF }}
         run: .github/scripts/compare-base-vulnerabilities.sh
-
-      - name: Reject fixable HIGH/CRITICAL vulnerabilities in the Bun base
-        env:
-          TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
-          TRIVY_IMAGE_REF: ${{ env.TRIVY_IMAGE_REF }}
-        run: .github/scripts/scan-bun-base-vulnerabilities.sh
 
   quality:
     name: quality

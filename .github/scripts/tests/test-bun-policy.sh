@@ -6,7 +6,11 @@ test_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 scripts_dir=$(cd -- "$test_dir/.." && pwd)
 fixtures_dir="$test_dir/fixtures"
 mocks_dir="$test_dir/mocks"
+repository_dir=$(cd -- "$scripts_dir/../.." && pwd)
+scratch_dir=$(mktemp -d)
 test_count=0
+
+trap 'rm -rf "$scratch_dir"' EXIT
 
 fixture_digest() {
     sha256sum "$1" | awk '{ print "sha256:" $1 }'
@@ -46,15 +50,17 @@ run_provenance_scenario() {
         "$scripts_dir/verify-bun-base.sh"
 }
 
-run_scan_scenario() {
-    local scenario=$1
+bun_from="FROM oven/bun:1.4-distroless@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa AS bun"
+binary_copy="COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun"
 
-    PATH="$mocks_dir:$PATH" \
-        FIXTURES_DIR="$fixtures_dir" \
-        SCENARIO="$scenario" \
-        CURRENT_IMAGE_REF="oven/bun:1.4-distroless@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" \
-        TRIVY_IMAGE_REF="ghcr.io/aquasecurity/trivy:fixture@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" \
-        "$scripts_dir/scan-bun-base-vulnerabilities.sh"
+# Écrit un Dockerfile de test, une instruction par argument, et lance le
+# contrôle de portée de l'étage Bun dessus.
+run_scope_scenario() {
+    local dockerfile
+
+    dockerfile=$(mktemp "$scratch_dir/Dockerfile.XXXXXX")
+    printf '%s\n' "$@" > "$dockerfile"
+    "$scripts_dir/verify-bun-stage-scope.sh" "$dockerfile"
 }
 
 expect_success() {
@@ -113,11 +119,90 @@ expect_failure \
     "Bun provenance is inconsistent across architectures." \
     run_provenance_scenario inconsistent-architectures
 expect_success \
-    "clean Trivy reports" \
-    run_scan_scenario scan-clean
+    "the repository Dockerfile takes only the Bun binary" \
+    "$scripts_dir/verify-bun-stage-scope.sh" "$repository_dir/Dockerfile"
+expect_success \
+    "binary copy with --link, --chown and --chmod" \
+    run_scope_scenario \
+        "$bun_from" \
+        "FROM debian:trixie-slim AS app" \
+        "COPY --link --chown=33:33 --chmod=0755 --from=bun /usr/local/bin/bun /usr/local/bin/bun"
 expect_failure \
-    "fixable HIGH vulnerability" \
-    "CVE-2099-0001" \
-    run_scan_scenario scan-vulnerable
+    "instruction run inside the Bun stage" \
+    "the Bun stage runs RUN" \
+    run_scope_scenario \
+        "$bun_from" \
+        "RUN [\"/usr/local/bin/bun\", \"--version\"]" \
+        "FROM debian:trixie-slim AS app" \
+        "$binary_copy"
+expect_failure \
+    "stage built from the Bun stage" \
+    "a stage builds FROM the Bun stage bun" \
+    run_scope_scenario \
+        "$bun_from" \
+        "FROM debian:trixie-slim AS app" \
+        "$binary_copy" \
+        "FROM bun AS ssr"
+expect_failure \
+    "copy of more than the Bun binary" \
+    "only COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun may read the Bun stage" \
+    run_scope_scenario \
+        "$bun_from" \
+        "FROM debian:trixie-slim AS app" \
+        "COPY --from=bun /usr/local/bin/ /usr/local/bin/"
+expect_failure \
+    "Bun stage mounted into a RUN" \
+    "only COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun may read the Bun stage" \
+    run_scope_scenario \
+        "$bun_from" \
+        "FROM debian:trixie-slim AS app" \
+        "$binary_copy" \
+        "RUN --mount=type=bind,from=bun,source=/lib,target=/bun-lib ls /bun-lib"
+expect_failure \
+    "Bun stage read by its index" \
+    "only COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun may read the Bun stage" \
+    run_scope_scenario \
+        "$bun_from" \
+        "FROM debian:trixie-slim AS app" \
+        "$binary_copy" \
+        "COPY --from=0 /etc/ssl/certs /etc/ssl/certs"
+expect_failure \
+    "Bun stage named between quotes" \
+    "only COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun may read the Bun stage" \
+    run_scope_scenario \
+        "$bun_from" \
+        "FROM debian:trixie-slim AS app" \
+        "$binary_copy" \
+        "COPY --from=\"bun\" /etc/ssl/certs /etc/ssl/certs"
+expect_failure \
+    "Bun image copied without its pinned stage" \
+    "the Bun image is referenced outside its pinned FROM" \
+    run_scope_scenario \
+        "$bun_from" \
+        "FROM debian:trixie-slim AS app" \
+        "$binary_copy" \
+        "COPY --from=oven/bun:1.4-distroless /usr/local/bin/bunx /usr/local/bin/bunx"
+expect_failure \
+    "Bun base without a digest" \
+    "the Bun base must be FROM oven/bun:<tag>@sha256:<digest>" \
+    run_scope_scenario \
+        "FROM oven/bun:1.4-distroless AS bun" \
+        "FROM debian:trixie-slim AS app" \
+        "$binary_copy"
+expect_failure \
+    "stage named through a variable" \
+    "reads a stage named through a variable" \
+    run_scope_scenario \
+        "ARG BUN_STAGE=bun" \
+        "$bun_from" \
+        "FROM debian:trixie-slim AS app" \
+        "$binary_copy" \
+        "COPY --from=\${BUN_STAGE} /lib /bun-lib"
+expect_failure \
+    "Bun binary never copied" \
+    "expected exactly one copy of /usr/local/bin/bun out of the Bun stage, found 0" \
+    run_scope_scenario \
+        "$bun_from" \
+        "FROM debian:trixie-slim AS app"
 
 echo "All $test_count Bun policy regression tests passed."
