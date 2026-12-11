@@ -6,6 +6,7 @@ test_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 scripts_dir=$(cd -- "$test_dir/.." && pwd)
 fixtures_dir="$test_dir/fixtures"
 mocks_dir="$test_dir/mocks"
+repository_dir=$(cd -- "$scripts_dir/../.." && pwd)
 test_count=0
 
 fixture_digest() {
@@ -46,15 +47,37 @@ run_provenance_scenario() {
         "$scripts_dir/verify-bun-base.sh"
 }
 
-run_scan_scenario() {
-    local scenario=$1
-
+# Compare deux digests Bun sur des rapports Trivy de fixture : le premier
+# argument nomme le rapport du digest précédent, le second celui du courant.
+run_delta_scenario() {
     PATH="$mocks_dir:$PATH" \
         FIXTURES_DIR="$fixtures_dir" \
-        SCENARIO="$scenario" \
-        CURRENT_IMAGE_REF="oven/bun:1.4-distroless@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" \
+        PREVIOUS_IMAGE_REF="oven/bun:1.4-distroless@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" \
+        CURRENT_IMAGE_REF="oven/bun:1.4-distroless@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" \
+        PREVIOUS_REPORT="$1" \
+        CURRENT_REPORT="$2" \
         TRIVY_IMAGE_REF="ghcr.io/aquasecurity/trivy:fixture@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" \
-        "$scripts_dir/scan-bun-base-vulnerabilities.sh"
+        "$scripts_dir/compare-base-vulnerabilities.sh" oven/bun
+}
+
+# Compare le digest que le Dockerfile du dépôt épingle pour ce dépôt d'image
+# à lui-même : l'extraction doit le trouver, et un digest inchangé ne lance
+# pas Trivy.
+run_unchanged_scenario() {
+    local repository=$1
+    local reference
+    local output
+
+    reference=$(awk -v repository="$repository" '
+        $1 == "FROM" && index($2, repository ":") == 1 { print $2 }
+    ' "$repository_dir/Dockerfile")
+    output=$(
+        cd "$repository_dir" &&
+            PATH="$mocks_dir:$PATH" \
+                PREVIOUS_IMAGE_REF="$reference" \
+                "$scripts_dir/compare-base-vulnerabilities.sh" "$repository"
+    )
+    grep -Fqx "$repository base image is unchanged; vulnerability delta scan skipped." <<< "$output"
 }
 
 expect_success() {
@@ -113,11 +136,20 @@ expect_failure \
     "Bun provenance is inconsistent across architectures." \
     run_provenance_scenario inconsistent-architectures
 expect_success \
-    "clean Trivy reports" \
-    run_scan_scenario scan-clean
+    "Bun digest change that keeps a fixable vulnerability already present" \
+    run_delta_scenario trivy-vulnerable.json trivy-vulnerable.json
+expect_success \
+    "Bun digest change that fixes a vulnerability" \
+    run_delta_scenario trivy-vulnerable.json trivy-clean.json
 expect_failure \
-    "fixable HIGH vulnerability" \
+    "Bun digest change that introduces a fixable HIGH vulnerability" \
     "CVE-2099-0001" \
-    run_scan_scenario scan-vulnerable
+    run_delta_scenario trivy-clean.json trivy-vulnerable.json
+expect_success \
+    "unchanged Bun digest read from the repository Dockerfile" \
+    run_unchanged_scenario oven/bun
+expect_success \
+    "unchanged ServerSideUp digest read from the repository Dockerfile" \
+    run_unchanged_scenario serversideup/php
 
 echo "All $test_count Bun policy regression tests passed."
