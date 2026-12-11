@@ -45,13 +45,12 @@ jobs:
           # release (zizmor cache-poisoning).
           ignore-cache: '1'
 
-      - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+      # Même règle que pour Composer ci-dessus : setup-tools ne lit aucun
+      # cache. vite-plus vient de bun.lock et tourne sous ce Node.
+      - name: Install Node and Bun
+        uses: $/.github/actions/setup-tools
         with:
-          # Même règle que pour Composer ci-dessus : pas de cache dans le
-          # build de l'image signée.
-          cache: false
-          run-install: false
+          tools: node bun
 
       # Assets are built from the versioned example environment. The only key
       # needed by Laravel is generated for this job and discarded afterwards;
@@ -64,8 +63,8 @@ jobs:
           umask 077
           cp .env.example .env
           php artisan key:generate --force --ansi
-          vp install --frozen-lockfile
-          vp run build:ssr
+          bun install --frozen-lockfile
+          bun run build:ssr
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -78,9 +77,9 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install Cosign
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        uses: $/.github/actions/setup-tools
         with:
-          cosign-release: v3.1.6
+          tools: cosign
 
       - name: Extract image metadata
         id: meta

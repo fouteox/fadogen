@@ -114,11 +114,12 @@ jobs:
         with:
           ignore-cache: '1'
 
-      - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+      # vite-plus vient de bun.lock : son CLI local tourne sous ce Node, et le
+      # contrat de mise aligne Node et Bun sur devEngines et packageManager.
+      - name: Install Node and Bun
+        uses: $/.github/actions/setup-tools
         with:
-          cache: false
-          run-install: false
+          tools: node bun
 
       - name: Prepare application
         run: |
@@ -128,20 +129,20 @@ jobs:
           php artisan migrate --force --no-interaction
 
       - name: Install frontend dependencies
-        run: vp install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Reject known HIGH/CRITICAL advisories in JavaScript dependencies
         # Ni Renovate ni Dependabot ne corrigent une dépendance transitive
         # Bun : sans cette porte, un avis publié reste dans le lock jusqu'à
         # la prochaine maintenance du lockfile.
-        run: vp pm audit -- --audit-level=high
+        run: bun audit --audit-level=high
 
       - name: Vitest pin matches vite-plus
         # viteplus.dev/guide/local-cli : l'override vitest doit égaler la
         # version que vite-plus embarque, sinon deux copies coexistent.
         run: |
           pinned=$(jq -r '.overrides.vitest' package.json)
-          bundled=$(vp toolchain vitest | sed -n 's/.*depends on vitest@//p')
+          bundled=$(./node_modules/.bin/vp toolchain vitest | sed -n 's/.*depends on vitest@//p')
           echo "override=$pinned vite-plus=$bundled"
           test "$pinned" = "$bundled"
 
@@ -158,18 +159,18 @@ jobs:
         run: composer test:unit
 
       - name: Check frontend formatting
-        run: vp run format:check
+        run: bun run format:check
 
       - name: Run frontend lint
-        run: vp run lint:check
+        run: bun run lint:check
 
       - name: Check TypeScript
-        run: vp run types
+        run: bun run types
 
       - name: Build production assets and SSR bundle
         run: |
           umask 077
-          vp run build:ssr
+          bun run build:ssr
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -300,6 +301,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # Le build qui signe l'image ne tourne qu'après la fusion : la PR vérifie
+      # ici la forme de mise.toml, le verrou et l'installation de cosign.
+      - name: Check the mise tools contract
+        run: python3 -B .github/scripts/check-mise-tools.py
+
+      - name: Install the locked tools
+        uses: $/.github/actions/setup-tools
+        with:
+          tools: cosign
 
       # Renovate met à jour atomiquement le SHA de l'action et l'input version.
       # Le manifeste embarqué résout cette version vers une image tag@digest ;
