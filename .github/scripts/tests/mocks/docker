@@ -48,5 +48,37 @@ if [[ "$1" == "buildx" && "$2" == "imagetools" && "$3" == "inspect" ]]; then
     fi
 fi
 
+if [[ "$1" == "run" ]]; then
+    output_path=
+
+    for ((index = 1; index <= $#; index++)); do
+        if [[ "${!index}" == "--output" ]]; then
+            output_index=$((index + 1))
+            output_path=${!output_index}
+            break
+        fi
+    done
+
+    if [[ -z "$output_path" ]]; then
+        echo "Mock Trivy invocation has no --output argument." >&2
+        exit 1
+    fi
+
+    # Trivy reçoit l'image à scanner en dernier argument : le rapport dépend
+    # du digest, précédent ou courant, que le test a choisi.
+    reference=${!#}
+
+    if [[ "$reference" == "${PREVIOUS_IMAGE_REF:?}" ]]; then
+        cp "$FIXTURES_DIR/${PREVIOUS_REPORT:?}" "$output_path"
+    elif [[ "$reference" == "${CURRENT_IMAGE_REF:?}" ]]; then
+        cp "$FIXTURES_DIR/${CURRENT_REPORT:?}" "$output_path"
+    else
+        echo "Unexpected scanned image: $reference" >&2
+        exit 1
+    fi
+
+    exit 0
+fi
+
 echo "Unexpected docker invocation: $*" >&2
 exit 1

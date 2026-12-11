@@ -44,12 +44,6 @@ jobs:
       - name: Test Bun image policy scripts
         run: .github/scripts/tests/test-bun-policy.sh
 
-      # L'image PHP ne prend de la base Bun que son binaire : les paquets
-      # Debian de cette base n'arrivent pas en production et ne sont pas
-      # scannés. Ce contrôle refuse toute autre utilisation de la base.
-      - name: Prove that only the Bun binary leaves the Bun base
-        run: .github/scripts/verify-bun-stage-scope.sh
-
       - name: Verify pinned ServerSideUp provenance
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,13 +63,24 @@ jobs:
             "$image_ref" --version
           echo "TRIVY_IMAGE_REF=$image_ref" >> "$GITHUB_ENV"
 
-      - name: Reject newly introduced fixable HIGH/CRITICAL vulnerabilities
+      - name: Reject newly introduced fixable HIGH/CRITICAL vulnerabilities in the ServerSideUp base
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}
           TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
           TRIVY_IMAGE_REF: ${{ env.TRIVY_IMAGE_REF }}
-        run: .github/scripts/compare-base-vulnerabilities.sh
+        run: .github/scripts/compare-base-vulnerabilities.sh serversideup/php
+
+      # Même règle que pour ServerSideUp : une vulnérabilité que l'amont n'a
+      # pas encore corrigée dans une release Bun ne bloque pas les PR sans
+      # rapport, seul un nouveau digest qui en apporte une est refusé.
+      - name: Reject newly introduced fixable HIGH/CRITICAL vulnerabilities in the Bun base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+          TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
+          TRIVY_IMAGE_REF: ${{ env.TRIVY_IMAGE_REF }}
+        run: .github/scripts/compare-base-vulnerabilities.sh oven/bun
 
   quality:
     name: quality
