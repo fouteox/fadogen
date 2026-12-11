@@ -127,6 +127,25 @@ expect_success \
         "$bun_from" \
         "FROM debian:trixie-slim AS app" \
         "COPY --link --chown=33:33 --chmod=0755 --from=bun /usr/local/bin/bun /usr/local/bin/bun"
+expect_success \
+    "explicit default escape directive" \
+    run_scope_scenario \
+        "# syntax=docker/dockerfile:1" \
+        "# escape=\\" \
+        "$bun_from" \
+        "FROM debian:trixie-slim AS app" \
+        "COPY --from=bun \\" \
+        "    /usr/local/bin/bun /usr/local/bin/bun"
+expect_failure \
+    "backtick escape directive hiding a second copy" \
+    "the escape directive sets \`; only the default backslash is parsed here." \
+    run_scope_scenario \
+        "# escape=\`" \
+        "$bun_from" \
+        "FROM debian:trixie-slim AS app" \
+        "$binary_copy" \
+        "COPY --fr\`" \
+        "om=bun /etc/passwd /etc/passwd"
 expect_failure \
     "instruction run inside the Bun stage" \
     "the Bun stage runs RUN" \

@@ -19,9 +19,34 @@ fi
 
 # Une instruction logique par ligne, précédée de son numéro de ligne : les
 # continuations sont jointes, les commentaires et lignes vides retirés, comme
-# le fait le parseur de Docker.
+# le fait le parseur de Docker. Seule la barre oblique inverse est reconnue
+# comme caractère d'échappement : une directive escape qui en choisit un
+# autre est refusée, sans quoi des lignes que Docker joint resteraient
+# séparées ici.
 logical_instructions() {
     awk '
+        BEGIN {
+            directives = 1
+        }
+
+        directives && /^[[:space:]]*#[[:space:]]*[A-Za-z][A-Za-z0-9]*[[:space:]]*=/ {
+            name = $0
+            sub(/^[[:space:]]*#[[:space:]]*/, "", name)
+            sub(/[[:space:]]*=.*$/, "", name)
+            value = $0
+            sub(/^[^=]*=[[:space:]]*/, "", value)
+            sub(/[[:space:]]+$/, "", value)
+            if (tolower(name) == "escape" && value != "\\") {
+                printf "verify-bun-stage-scope: line %d: the escape directive sets %s; only the default backslash is parsed here.\n", FNR, value > "/dev/stderr"
+                exit 1
+            }
+            next
+        }
+
+        {
+            directives = 0
+        }
+
         /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
         {
             line = $0
@@ -43,7 +68,9 @@ logical_instructions() {
     ' "$1"
 }
 
-logical_instructions "$dockerfile" | awk -F '\t' '
+instructions=$(logical_instructions "$dockerfile")
+
+printf '%s\n' "$instructions" | awk -F '\t' '
     function violation(message) {
         violations[++violation_count] = sprintf("line %d: %s", line_number, message)
     }
