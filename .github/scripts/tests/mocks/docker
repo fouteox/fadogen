@@ -64,18 +64,18 @@ if [[ "$1" == "run" ]]; then
         exit 1
     fi
 
-    case "${SCENARIO:?}" in
-        scan-clean)
-            cp "$FIXTURES_DIR/trivy-clean.json" "$output_path"
-            ;;
-        scan-vulnerable)
-            cp "$FIXTURES_DIR/trivy-vulnerable.json" "$output_path"
-            ;;
-        *)
-            echo "Unexpected scan scenario: $SCENARIO" >&2
-            exit 1
-            ;;
-    esac
+    # Trivy reçoit l'image à scanner en dernier argument : le rapport dépend
+    # du digest, précédent ou courant, que le test a choisi.
+    reference=${!#}
+
+    if [[ "$reference" == "${PREVIOUS_IMAGE_REF:?}" ]]; then
+        cp "$FIXTURES_DIR/${PREVIOUS_REPORT:?}" "$output_path"
+    elif [[ "$reference" == "${CURRENT_IMAGE_REF:?}" ]]; then
+        cp "$FIXTURES_DIR/${CURRENT_REPORT:?}" "$output_path"
+    else
+        echo "Unexpected scanned image: $reference" >&2
+        exit 1
+    fi
 
     exit 0
 fi
