@@ -63,19 +63,24 @@ jobs:
             "$image_ref" --version
           echo "TRIVY_IMAGE_REF=$image_ref" >> "$GITHUB_ENV"
 
-      - name: Reject newly introduced fixable HIGH/CRITICAL vulnerabilities
+      - name: Reject newly introduced fixable HIGH/CRITICAL vulnerabilities in the ServerSideUp base
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}
           TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
           TRIVY_IMAGE_REF: ${{ env.TRIVY_IMAGE_REF }}
-        run: .github/scripts/compare-base-vulnerabilities.sh
+        run: .github/scripts/compare-base-vulnerabilities.sh serversideup/php
 
-      - name: Reject fixable HIGH/CRITICAL vulnerabilities in the Bun base
+      # Même règle que pour ServerSideUp : une vulnérabilité que l'amont n'a
+      # pas encore corrigée dans une release Bun ne bloque pas les PR sans
+      # rapport, seul un nouveau digest qui en apporte une est refusé.
+      - name: Reject newly introduced fixable HIGH/CRITICAL vulnerabilities in the Bun base
         env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
           TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
           TRIVY_IMAGE_REF: ${{ env.TRIVY_IMAGE_REF }}
-        run: .github/scripts/scan-bun-base-vulnerabilities.sh
+        run: .github/scripts/compare-base-vulnerabilities.sh oven/bun
 
   quality:
     name: quality
