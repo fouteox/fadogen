@@ -1,4 +1,9 @@
 {
   "description": "Références d'images que l'action release-age d'infra n'exige pas âgées de 72 heures. Chaque entrée nomme un motif fnmatch du nom canonique et sa raison. Une exemption ponctuelle, par exemple un correctif de sécurité urgent, s'ajoute dans la PR qui l'utilise et se retire ensuite.",
-  "exemptions": []
+  "exemptions": [
+    {
+      "package": "docker.io/serversideup/php",
+      "reason": "Digest 5726ad0 de serversideup/php:8.6.0-frankenphp, publié le 9 décembre 2026 à 19:27 UTC : il porte libc6 2.41-12+deb13u6, qui corrige CVE-2026-136270 du digest épinglé. Carence levée par Florian le 11 décembre 2026. À retirer dès cette PR fusionnée : le digest sera alors dans la base et ne sera plus une référence nouvelle."
+    }
+  ]
 }
