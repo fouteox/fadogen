@@ -1,4 +1,9 @@
 {
   "description": "Références d'images que l'action release-age d'infra n'exige pas âgées de 72 heures. Chaque entrée nomme un motif fnmatch du nom canonique et sa raison. Une exemption ponctuelle, par exemple un correctif de sécurité urgent, s'ajoute dans la PR qui l'utilise et se retire ensuite.",
-  "exemptions": []
+  "exemptions": [
+    {
+      "package": "docker.io/library/postgres",
+      "reason": "postgres:19.0, digest f8f9045d, republié par Docker Hub le 19 décembre à 10:10 UTC. Florian a levé la carence le 20 décembre pour monter Fadogen vers PostgreSQL 19, que Kimai et PingCRM font déjà tourner en production. À retirer après la fusion de cette PR."
+    }
+  ]
 }
