@@ -1,15 +1,26 @@
 #!/usr/bin/env bash
 
+# Refuse les vulnérabilités HIGH/CRITICAL corrigibles qu'un changement de
+# digest apporte à une image de base, par rapport au digest épinglé sur la
+# base de la PR. Celles que ce digest portait déjà ne bloquent pas les PR sans
+# rapport : elles partent avec la mise à jour du digest que propose Renovate.
+# Usage : compare-base-vulnerabilities.sh <dépôt>, par exemple
+# serversideup/php ou oven/bun.
+
 set -Eeuo pipefail
 
+repository=${1:?Usage: compare-base-vulnerabilities.sh <repository>, for example serversideup/php.}
+
 extract_image_ref() {
-    awk '
-        $1 == "FROM" && $2 ~ /^serversideup\/php:[^@[:space:]]+@sha256:[0-9a-f]{64}$/ {
+    awk -v repository="$repository" '
+        $1 == "FROM" &&
+            index($2, repository ":") == 1 &&
+            substr($2, length(repository) + 2) ~ /^[^@[:space:]]+@sha256:[0-9a-f]{64}$/ {
             references[++count] = $2
         }
         END {
             if (count != 1) {
-                printf "Expected exactly one digest-pinned ServerSideUp base in %s, found %d.\n", FILENAME, count > "/dev/stderr"
+                printf "Expected exactly one digest-pinned %s base in %s, found %d.\n", repository, FILENAME, count > "/dev/stderr"
                 exit 1
             }
 
@@ -62,12 +73,12 @@ if [[ -z "$previous_ref" ]]; then
 fi
 
 if [[ -z "$current_ref" || -z "$previous_ref" ]]; then
-    echo "Could not resolve both current and previous ServerSideUp image references." >&2
+    echo "Could not resolve both current and previous $repository image references." >&2
     exit 1
 fi
 
 if [[ "$current_ref" == "$previous_ref" ]]; then
-    echo "ServerSideUp base image is unchanged; vulnerability delta scan skipped."
+    echo "$repository base image is unchanged; vulnerability delta scan skipped."
     exit 0
 fi
 
@@ -130,10 +141,10 @@ for architecture in amd64 arm64; do
         ' > "$introduced_report"
 
     if ! jq -e 'length == 0' "$introduced_report" >/dev/null; then
-        echo "::error title=New fixable HIGH/CRITICAL vulnerabilities::linux/$architecture introduces vulnerabilities absent from the previous digest."
+        echo "::error title=New fixable HIGH/CRITICAL vulnerabilities in $repository::linux/$architecture introduces vulnerabilities absent from the previous digest."
         jq -r '.[] | "\(.severity) \(.id) \(.package) \(.installed) -> \(.fixed)"' "$introduced_report"
         exit 1
     fi
 
-    echo "No newly introduced fixable HIGH/CRITICAL vulnerability on linux/$architecture."
+    echo "No newly introduced fixable HIGH/CRITICAL vulnerability in $repository on linux/$architecture."
 done

@@ -63,19 +63,24 @@ jobs:
             "$image_ref" --version
           echo "TRIVY_IMAGE_REF=$image_ref" >> "$GITHUB_ENV"
 
-      - name: Reject newly introduced fixable HIGH/CRITICAL vulnerabilities
+      - name: Reject newly introduced fixable HIGH/CRITICAL vulnerabilities in the ServerSideUp base
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GH_TOKEN: ${{ github.token }}
           TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
           TRIVY_IMAGE_REF: ${{ env.TRIVY_IMAGE_REF }}
-        run: .github/scripts/compare-base-vulnerabilities.sh
+        run: .github/scripts/compare-base-vulnerabilities.sh serversideup/php
 
-      - name: Reject fixable HIGH/CRITICAL vulnerabilities in the Bun base
+      # Même règle que pour ServerSideUp : une vulnérabilité que l'amont n'a
+      # pas encore corrigée dans une release Bun ne bloque pas les PR sans
+      # rapport, seul un nouveau digest qui en apporte une est refusé.
+      - name: Reject newly introduced fixable HIGH/CRITICAL vulnerabilities in the Bun base
         env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
           TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
           TRIVY_IMAGE_REF: ${{ env.TRIVY_IMAGE_REF }}
-        run: .github/scripts/scan-bun-base-vulnerabilities.sh
+        run: .github/scripts/compare-base-vulnerabilities.sh oven/bun
 
   quality:
     name: quality
@@ -109,11 +114,12 @@ jobs:
         with:
           ignore-cache: '1'
 
-      - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+      # vite-plus vient de bun.lock : son CLI local tourne sous ce Node, et le
+      # contrat de mise aligne Node et Bun sur devEngines et packageManager.
+      - name: Install Node and Bun
+        uses: $/.github/actions/setup-tools
         with:
-          cache: false
-          run-install: false
+          tools: node bun
 
       - name: Prepare application
         run: |
@@ -123,20 +129,20 @@ jobs:
           php artisan migrate --force --no-interaction
 
       - name: Install frontend dependencies
-        run: vp install --frozen-lockfile
+        run: bun install --frozen-lockfile
 
       - name: Reject known HIGH/CRITICAL advisories in JavaScript dependencies
         # Ni Renovate ni Dependabot ne corrigent une dépendance transitive
         # Bun : sans cette porte, un avis publié reste dans le lock jusqu'à
         # la prochaine maintenance du lockfile.
-        run: vp pm audit -- --audit-level=high
+        run: bun audit --audit-level=high
 
       - name: Vitest pin matches vite-plus
         # viteplus.dev/guide/local-cli : l'override vitest doit égaler la
         # version que vite-plus embarque, sinon deux copies coexistent.
         run: |
           pinned=$(jq -r '.overrides.vitest' package.json)
-          bundled=$(vp toolchain vitest | sed -n 's/.*depends on vitest@//p')
+          bundled=$(./node_modules/.bin/vp toolchain vitest | sed -n 's/.*depends on vitest@//p')
           echo "override=$pinned vite-plus=$bundled"
           test "$pinned" = "$bundled"
 
@@ -153,18 +159,18 @@ jobs:
         run: composer test:unit
 
       - name: Check frontend formatting
-        run: vp run format:check
+        run: bun run format:check
 
       - name: Run frontend lint
-        run: vp run lint:check
+        run: bun run lint:check
 
       - name: Check TypeScript
-        run: vp run types
+        run: bun run types
 
       - name: Build production assets and SSR bundle
         run: |
           umask 077
-          vp run build:ssr
+          bun run build:ssr
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -195,7 +201,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+        image: postgres:19.0@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6
         env:
           POSTGRES_PASSWORD: testing
           POSTGRES_DB: fadogen_test
@@ -206,7 +212,7 @@ jobs:
           --health-retries=10
 
     container:
-      image: serversideup/php:8.6.0-frankenphp@sha256:37c8879e929f8c9f2920a7ef5a0d018df6a87bf5cc6abfc33234c1105593f627
+      image: serversideup/php:8.6.0-frankenphp@sha256:5726ad056738f84c68cba790a3a4b0610e505829d4567eef9f3ade747b85800e
       options: --user root
 
     defaults:
@@ -275,7 +281,7 @@ jobs:
         name: Pinned Renovate engine for the extraction
         run: |
           # renovate: datasource=docker depName=ghcr.io/renovatebot/renovate
-          image_ref="ghcr.io/renovatebot/renovate:45.14.1@sha256:31c4c39e707401b3ae8ac0e895040f551bb986c142221de2c472f891a95ce7a7"
+          image_ref="ghcr.io/renovatebot/renovate:45.41.4@sha256:c1d81eec161a2628f7f8cec16a437cd694e34b7948b21f882761ede8ddfe3abe"
           printf 'renovate=%s\n' "$image_ref" >> "$GITHUB_OUTPUT"
 
       - name: Date every new reference with its registry
@@ -295,6 +301,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # Le build qui signe l'image ne tourne qu'après la fusion : la PR vérifie
+      # ici la forme de mise.toml, le verrou et l'installation de cosign.
+      - name: Check the mise tools contract
+        run: python3 -B .github/scripts/check-mise-tools.py
+
+      - name: Install the locked tools
+        uses: $/.github/actions/setup-tools
+        with:
+          tools: cosign
 
       # Renovate met à jour atomiquement le SHA de l'action et l'input version.
       # Le manifeste embarqué résout cette version vers une image tag@digest ;
