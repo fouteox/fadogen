@@ -9,7 +9,7 @@
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.6.0",
+        "php": "^8.6.1",
         "inertiajs/inertia-laravel": "^3.8.0",
         "laravel-lang/common": "^6.8.0",
         "laravel/framework": "^13.44.1",
@@ -90,7 +90,7 @@
             "php-http/discovery": true
         },
         "platform": {
-            "php": "8.6.0"
+            "php": "8.6.1"
         },
         "platform-check": true,
         "policy": {
