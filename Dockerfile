@@ -5,7 +5,7 @@
 # rebuild of the tag lands as a reviewable Renovate PR (tag + digest kept
 # in sync). Renovate moves this base and Composer's requirement/platform
 # together; setup-php tracks the same minor compatibility line.
-FROM serversideup/php:8.6.0-frankenphp@sha256:5726ad056738f84c68cba790a3a4b0610e505829d4567eef9f3ade747b85800e AS base
+FROM serversideup/php:8.6.1-frankenphp@sha256:3fd17d2f24898bad49e7d2c101071ec32d36b803dda84635dd080fb5337bc788 AS base
 
 USER root
 
