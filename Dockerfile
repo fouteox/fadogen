@@ -5,7 +5,7 @@
 # rebuild of the tag lands as a reviewable Renovate PR (tag + digest kept
 # in sync). Renovate moves this base and Composer's requirement/platform
 # together; setup-php tracks the same minor compatibility line.
-FROM serversideup/php:8.6.1-frankenphp@sha256:3fd17d2f24898bad49e7d2c101071ec32d36b803dda84635dd080fb5337bc788 AS base
+FROM serversideup/php:8.6.1-frankenphp@sha256:21f4d4834418469ad82f3dd0fe9c58e33ca6701af5d54d73aedd67c8056368eb AS base
 
 USER root
 
@@ -34,7 +34,7 @@ RUN composer dump-autoload --classmap-authoritative --no-dev
 ############################################
 # Bun Runtime (the pinned binary is shared by web and SSR)
 ############################################
-FROM oven/bun:1.4-distroless@sha256:3a210956422ad81cf7532e1fc1f2eb9275d6ef4c2337a9d25d530f798e80726a AS bun
+FROM oven/bun:1.5-distroless@sha256:68cb4fac8a13b70a8f4921ef471fef7978959debf5b7381210665a873b354df2 AS bun
 
 ############################################
 # App Image (also runs SSR via `php artisan inertia:start-ssr --runtime=bun`)
