@@ -34,7 +34,7 @@ RUN composer dump-autoload --classmap-authoritative --no-dev
 ############################################
 # Bun Runtime (the pinned binary is shared by web and SSR)
 ############################################
-FROM oven/bun:1.4-distroless@sha256:3a210956422ad81cf7532e1fc1f2eb9275d6ef4c2337a9d25d530f798e80726a AS bun
+FROM oven/bun:1.5-distroless@sha256:68cb4fac8a13b70a8f4921ef471fef7978959debf5b7381210665a873b354df2 AS bun
 
 ############################################
 # App Image (also runs SSR via `php artisan inertia:start-ssr --runtime=bun`)
