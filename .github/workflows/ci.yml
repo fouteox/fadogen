@@ -201,7 +201,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:19.0@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6
+        image: postgres:19.0@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
         env:
           POSTGRES_PASSWORD: testing
           POSTGRES_DB: fadogen_test
@@ -212,7 +212,7 @@ jobs:
           --health-retries=10
 
     container:
-      image: serversideup/php:8.6.1-frankenphp@sha256:21f4d4834418469ad82f3dd0fe9c58e33ca6701af5d54d73aedd67c8056368eb
+      image: serversideup/php:8.6.1-frankenphp@sha256:ced57b0b94e43d1c114f1cc4fc6ed8d3e7226b1daef7a5fb34a21b66534b39d5
       options: --user root
 
     defaults:
@@ -318,9 +318,9 @@ jobs:
       # Bloquant via annotations + exit codes ; le mode SARIF
       # (advanced-security) ne fait jamais échouer le job.
       - name: Audit workflows with zizmor
-        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        uses: zizmorcore/zizmor-action@1e39f8d373aa54ec2f761ee0c382a90848d21b38 # v0.10.0
         with:
-          version: 1.33.1
+          version: 1.34.0
           persona: regular
           advanced-security: false
           annotations: true
