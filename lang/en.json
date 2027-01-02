@@ -321,6 +321,7 @@
     "Your DDEV version (:current) is outdated. Minimum required version is :min": "Your DDEV version (:current) is outdated. Minimum required version is :min",
     "Your email address is unverified.": "Your email address is unverified.",
     "Your template is ready!": "Your template is ready!",
+    "also_by_author": "By the same author: <1>Veille, self-hosted monitoring for Laravel and Symfony</1>",
     "cost_free": "$0.00",
     "created_with_by": "Created with <1></1> by <3>Fouteox</3>",
     "ddev is not installed. Please install it:": "ddev is not installed. Please install it:",
