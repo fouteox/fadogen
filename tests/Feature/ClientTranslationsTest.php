@@ -36,6 +36,18 @@ test('chaque groupe de traductions lu par l\'interface lui est envoyé', functio
         ->each->toBeIn(I18NextTranslationsLoader::CLIENT_GROUPS);
 });
 
+test('chaque texte à balises de l\'interface est traduit', function (string $locale) {
+    $catalogue = app(I18NextTranslationsLoader::class)->loadTranslations($locale);
+    $keys = [];
+
+    foreach (File::allFiles(resource_path('js')) as $source) {
+        preg_match_all('/i18nKey="([^"]+)"/', $source->getContents(), $matches);
+        array_push($keys, ...$matches[1]);
+    }
+
+    expect($keys)->not->toBeEmpty()->each->toBeIn(array_keys($catalogue));
+})->with(['en', 'fr', 'de', 'es']);
+
 test('le catalogue envoyé contient les fichiers JSON et les seuls groupes de l\'interface', function (string $locale) {
     $catalogue = app(I18NextTranslationsLoader::class)->loadTranslations($locale);
     $json = array_filter(

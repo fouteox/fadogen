@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/text';
 import { index } from '@/routes/generator';
 
 const Welcome: React.FC = () => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
 
     return (
         <>
@@ -88,6 +88,17 @@ const Welcome: React.FC = () => {
                                 className="text-zinc-900 underline decoration-zinc-950/30 hover:decoration-zinc-950 dark:text-zinc-200 dark:decoration-white/30 dark:hover:decoration-white"
                             >
                                 Fouteox
+                            </a>
+                        </Trans>
+                    </p>
+                    <p className="mb-2">
+                        <Trans i18nKey="also_by_author">
+                            By the same author:
+                            <a
+                                href={i18n.language === 'fr' ? 'https://veille.fadogen.app/fr/' : 'https://veille.fadogen.app/'}
+                                className="text-zinc-900 underline decoration-zinc-950/30 hover:decoration-zinc-950 dark:text-zinc-200 dark:decoration-white/30 dark:hover:decoration-white"
+                            >
+                                Veille, self-hosted monitoring for Laravel and Symfony
                             </a>
                         </Trans>
                     </p>
